@@ -1,39 +1,57 @@
-name: PHP Composer
+name: PHP CI
+
+# This repo is a set of standalone scripts with no Composer dependencies,
+# so CI checks that every file parses and runs cleanly on supported PHP versions.
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
 
 permissions:
   contents: read
 
-jobs:
-  build:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
+  check:
+    name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.3", "8.4"]
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Validate composer.json and composer.lock
-      run: composer validate --strict
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
 
-    - name: Cache Composer packages
-      id: composer-cache
-      uses: actions/cache@v3
-      with:
-        path: vendor
-        key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-php-
+      - name: Syntax check (php -l)
+        run: |
+          status=0
+          for f in $(git ls-files '*.php'); do
+            php -l "$f" || status=1
+          done
+          exit $status
 
-    - name: Install dependencies
-      run: composer install --prefer-dist --no-progress
-
-    # Add a test script to composer.json, for instance: "test": "vendor/bin/phpunit"
-    # Docs: https://getcomposer.org/doc/articles/scripts.md
-
-    # - name: Run test suite
-    #   run: composer run-script test
+      - name: Run every script and fail on warnings or errors
+        run: |
+          status=0
+          for f in $(git ls-files '*.php'); do
+            output=$(php -d error_reporting=E_ALL -d display_errors=stderr "$f" 2>&1 >/dev/null)
+            if [ -n "$output" ]; then
+              echo "::error file=$f::$output"
+              status=1
+            else
+              echo "ok  $f"
+            fi
+          done
+          exit $status
