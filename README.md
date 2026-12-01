@@ -4,6 +4,7 @@ A set of small, runnable PHP scripts that cover the core language, one topic per
 
 ![PHP](https://img.shields.io/badge/PHP-8.x-777BB4?style=flat-square&logo=php&logoColor=white)
 ![Topics](https://img.shields.io/badge/topics-18-blue?style=flat-square)
+[![PHP CI](https://github.com/osamaayub/php-basics/actions/workflows/php.yml/badge.svg)](https://github.com/osamaayub/php-basics/actions/workflows/php.yml)
 
 ---
 
@@ -64,7 +65,7 @@ These scripts are teaching examples. In real projects I follow a stricter setup:
 
 ## Repository notes
 
-- The GitHub Actions workflow in `.github/workflows/php.yml` runs `composer validate`, but the repo has no `composer.json`, so the check fails on every push. Either add a minimal `composer.json` with a test script, or remove the workflow.
+- **CI:** GitHub Actions (`.github/workflows/php.yml`) runs on every push and pull request. On PHP 8.2, 8.3 and 8.4 it syntax-checks every file with `php -l`, then runs each script and fails if any warning or error is printed.
 - The `.idea/` folder is editor configuration and can be added to `.gitignore`.
 
 ## Author
